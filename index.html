@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Visor 3D OBJ</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #333; }
+        canvas { display: block; }
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-family: sans-serif;
+            pointer-events: none;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="info">Usa el ratón para rotar y la rueda para hacer zoom</div>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+        // 1. ESCENA, CÁMARA Y RENDERIZADOR
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x333333); // Fondo gris oscuro
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 2. CONTROLES (Para girar con el ratón)
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; // Movimiento suave
+
+        // 3. LUCES (Importante para ver el objeto)
+        const ambientLight = new THREE.AmbientLight(0x404040); // Luz suave
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1); // Luz tipo sol
+        dirLight.position.set(5, 10, 7.5);
+        scene.add(dirLight);
+
+        // 4. CARGAR EL OBJETO .OBJ
+        const loader = new OBJLoader();
+
+        // CAMBIA 'modelo.obj' POR EL NOMBRE DE TU ARCHIVO
+        loader.load(
+            'modelo.obj', 
+            function (object) {
+                // Centrar el objeto automáticamente
+                const box = new THREE.Box3().setFromObject(object);
+                const center = box.getCenter(new THREE.Vector3());
+                object.position.sub(center); // Centrar en (0,0,0)
+                
+                // Material básico blanco si el OBJ no tiene texturas
+                object.traverse(function (child) {
+                    if (child.isMesh) {
+                        child.material = new THREE.MeshStandardMaterial({ color: 0x00ff00 }); // Color verde
+                    }
+                });
+
+                scene.add(object);
+            },
+            function (xhr) {
+                console.log((xhr.loaded / xhr.total * 100) + '% cargado');
+            },
+            function (error) {
+                console.error('Hubo un error al cargar el OBJ:', error);
+            }
+        );
+
+        // 5. ANIMACIÓN
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Ajustar si cambias el tamaño de la ventana
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>
